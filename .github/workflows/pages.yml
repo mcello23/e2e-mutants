@@ -1,0 +1,68 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx cypress verify
+      - run: npm run demo:weak -- --budget 3 --seed 1 --out e2e-mutants-report/weak
+      - run: npm run demo:strong -- --budget 3 --seed 1 --out e2e-mutants-report/strong
+      - run: |
+          cat > e2e-mutants-report/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta name="color-scheme" content="light dark">
+          <link rel="icon" href="data:,">
+          <title>e2e-mutants demo reports</title>
+          <style>body{max-width:720px;margin:40px auto;padding:0 16px;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}li{margin:8px 0}</style>
+          </head>
+          <body>
+          <h1>e2e-mutants demo reports</h1>
+          <p>Reports from the demo in the <a href="https://github.com/mcello23/e2e-mutants">e2e-mutants</a> repository, run again on every push to main.</p>
+          <ul>
+          <li><a href="weak/e2e-mutants.html">weak.cy.js</a>: a smoke suite (visible, exists, row count greater than 0, panel visible).</li>
+          <li><a href="strong/e2e-mutants.html">strong.cy.js</a>: a thorough suite (exact formatted values, names, dates, statuses, row order, detail items and notes).</li>
+          </ul>
+          </body>
+          </html>
+          EOF
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: e2e-mutants-report
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

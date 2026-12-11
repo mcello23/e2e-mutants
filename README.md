@@ -6,6 +6,8 @@ Mutation testing for Cypress suites. e2e-mutants changes the JSON responses your
 
 Status: v0.1, on npm since 2026-11-18. It works on the demo in this repository with Cypress 16.3.0 and Electron on Linux. Cypress 15.21.2 and 15.7.0 passed a small lab spec, not the full demo. Everything else is untested.
 
+[Live demo report](https://mcello23.github.io/e2e-mutants/): both [demo](#demo) specs, run again on every push to main with `--budget 3 --seed 1`.
+
 ## The problem
 
 A green end-to-end test proves that the page loaded and that the selectors exist. It does not prove that the numbers on the page are right. Smoke tests that check `be.visible`, `exist` or "more than 0 rows" pass just as well when the API sends a different revenue, a reversed customer name or an empty list. Suites written fast, and suites written by AI assistants, often look like this: many tests, few assertions about data.
